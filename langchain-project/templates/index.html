@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InkSight PDF Chat</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+    :root {
+        --bg-color: #0b0e14;
+        --card-bg: rgba(255, 255, 255, 0.05);
+        --accent-color: #8b5cf6;
+        --text-main: #f3f4f6;
+        --text-dim: #9ca3af;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        background-image: radial-gradient(
+          circle at top right,
+          #1e1b4b,
+          transparent
+        );
+        color: var(--text-main);
+        font-family: "Inter", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+
+      .glass-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 2rem;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      }
+
+      h2 {
+        margin-top: 0;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+
+      /* Upload Styling */
+      .upload-section {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+      .custom-file-upload {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px 20px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: 0.3s;
+      }
+
+      /* Chat Styling */
+      .response-box {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 16px;
+        padding: 1.5rem;
+        min-height: 150px;
+        max-height: 300px;
+        overflow-y: auto;
+        margin-bottom: 1.5rem;
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-dim);
+      }
+
+      .input-group {
+        display: flex;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+        padding: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      input[type="text"] {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: white;
+        padding: 12px;
+        outline: none;
+      }
+
+      button {
+        cursor: pointer;
+        border: none;
+        transition: all 0.2s;
+      }
+
+      .btn-primary {
+        background: var(--accent-color);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+
+      .btn-send {
+        background: var(--accent-color);
+        color: white;
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      button:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="glass-card">
+        <h2>✨ InkSight</h2>
+
+        <div class="upload-section">
+          <label for="pdfFile" class="custom-file-upload">📁 Choose PDF</label>
+          <input type="file" id="pdfFile" />
+          <button class="btn-primary" onclick="uploadPDF()">Upload</button>
+        </div>
+
+        <div class="chat-section">
+          <div id="response" class="response-box">
+            Ready! Please upload a PDF to begin chatting.
+          </div>
+
+          <div class="input-group">
+            <input
+              type="text"
+              id="question"
+              placeholder="Ask about the document..."
+            />
+            <button class="btn-send" onclick="askAI()">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path
+                  fill="currentColor"
+                  d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      async function uploadPDF() {
+        const fileInput = document.getElementById("pdfFile");
+        if (!fileInput.files[0]) return alert("Please select a file!");
+
+        let formData = new FormData();
+        formData.append("pdf", fileInput.files[0]);
+
+        // Visual feedback
+        const responseBox = document.getElementById("response");
+        responseBox.innerText = "Processing PDF... Please wait.";
+
+        let res = await fetch("/upload", { method: "POST", body: formData });
+        let data = await res.json();
+
+        alert(data.status);
+        responseBox.innerText = "PDF Uploaded! You can now ask questions.";
+      }
+
+      async function askAI() {
+        const questionInput = document.getElementById("question");
+        const responseBox = document.getElementById("response");
+        const question = questionInput.value;
+
+        if (!question) return;
+
+        // Show "Thinking" state
+        responseBox.innerText = "Thinking... ⚡";
+
+        try {
+          let res = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: question }),
+          });
+          let data = await res.json();
+
+          // Display the answer
+          responseBox.innerText = data.answer;
+          questionInput.value = ""; // Clear input after asking
+        } catch (error) {
+          responseBox.innerText =
+            "Error connecting to the AI. Please check your terminal.";
+        }
+      }
+    </script>
+  </body>
+</html>
